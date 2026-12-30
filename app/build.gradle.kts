@@ -6,8 +6,8 @@ android {
         applicationId = "com.auliam.grannykeyboard"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     flavorDimensions += "version"
     productFlavors {
@@ -17,6 +17,17 @@ android {
             applicationIdSuffix = ".old"
             versionNameSuffix = "-old"
             minSdk = 21
+            targetSdk = 34
+        }
+        // v14 = Android versions 1 through 4. InputMethodService (the
+        // keyboard framework) first exists in Android 1.5 (API 3), so
+        // API 3 is the lowest minSdk a keyboard can honestly use;
+        // Android 1.0/1.1 have no way to be a keyboard at all.
+        create("v14") {
+            dimension = "version"
+            applicationIdSuffix = ".v14"
+            versionNameSuffix = "-v14"
+            minSdk = 3
             targetSdk = 34
         }
         // For newest phones: Android 13 (API 33) and up, newest target.

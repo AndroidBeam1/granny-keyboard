@@ -125,10 +125,21 @@ public class GrannyKeyboardService extends InputMethodService {
     private void switchKeyboard() {
         if (Build.VERSION.SDK_INT >= 28) {
             switchToNextInputMethod(false);
-        } else {
+        } else if (Build.VERSION.SDK_INT >= 11) {
+            // showInputMethodPicker arrived in Android 3 (API 11).
             InputMethodManager imm = (InputMethodManager)
                     getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) imm.showInputMethodPicker();
+        } else {
+            // Android 1.5-2.3: no picker, open keyboard settings instead.
+            try {
+                android.content.Intent i = new android.content.Intent(
+                        "android.settings.INPUT_METHOD_SETTINGS");
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception ignored) {
+                // Nothing else safe to do on a phone this old.
+            }
         }
     }
 
@@ -158,18 +169,24 @@ public class GrannyKeyboardService extends InputMethodService {
         b.setTextSize(28);
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setTextColor(Color.BLACK);
-        b.setAllCaps(false);
+        // setAllCaps needs Android 4 (API 14); min width/height setters
+        // need Android 4.1 (API 16). Older phones just skip them.
+        if (Build.VERSION.SDK_INT >= 14) b.setAllCaps(false);
         b.setPadding(0, 0, 0, 0);
-        b.setMinWidth(0);
-        b.setMinimumWidth(0);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
+        if (Build.VERSION.SDK_INT >= 16) {
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setMinHeight(0);
+            b.setMinimumHeight(0);
+        }
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed},
                 rounded(Color.rgb(187, 222, 251)));
         bg.addState(new int[]{},
                 rounded(special ? Color.rgb(207, 216, 220) : Color.WHITE));
-        b.setBackground(bg);
+        // setBackground needs Android 4.1 (API 16).
+        if (Build.VERSION.SDK_INT >= 16) b.setBackground(bg);
+        else b.setBackgroundDrawable(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, dp(heightDp), weight);
         lp.setMargins(dp(1), dp(2), dp(1), dp(2)); // almost no side gap
@@ -233,7 +250,9 @@ public class GrannyKeyboardService extends InputMethodService {
     private void delete() {
         InputConnection ic = getCurrentInputConnection();
         if (ic == null) return;
-        CharSequence sel = ic.getSelectedText(0);
+        // getSelectedText arrived in Android 2.3 (API 9).
+        CharSequence sel = Build.VERSION.SDK_INT >= 9
+                ? ic.getSelectedText(0) : null;
         if (sel != null && sel.length() > 0) ic.commitText("", 1);
         else ic.deleteSurroundingText(1, 0);
     }
@@ -243,7 +262,10 @@ public class GrannyKeyboardService extends InputMethodService {
         if (ic == null) return;
         EditorInfo ei = getCurrentInputEditorInfo();
         int action = ei != null ? ei.imeOptions & EditorInfo.IME_MASK_ACTION : 0;
-        if (action != EditorInfo.IME_ACTION_NONE
+        // performEditorAction arrived in Android 3 (API 11); older
+        // phones fall through to a plain Enter key event.
+        if (Build.VERSION.SDK_INT >= 11
+                && action != EditorInfo.IME_ACTION_NONE
                 && action != EditorInfo.IME_ACTION_UNSPECIFIED
                 && (ei.imeOptions & EditorInfo.IME_FLAG_NO_ENTER_ACTION) == 0) {
             ic.performEditorAction(action);

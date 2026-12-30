@@ -3,6 +3,7 @@ package com.auliam.grannykeyboard;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.inputmethod.InputMethodManager;
@@ -36,15 +37,33 @@ public class MainActivity extends Activity {
                 + "3. Tap the second button and pick \"Granny Keyboard\".", 22, false));
 
         Button open = button("1. Open keyboard settings");
-        open.setOnClickListener(v ->
-                startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+        open.setOnClickListener(v -> {
+            // ACTION_INPUT_METHOD_SETTINGS arrived in Android 3 (API 11);
+            // the literal action string works as a fallback before that.
+            try {
+                startActivity(new Intent(
+                        "android.settings.INPUT_METHOD_SETTINGS"));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
         col.addView(open);
 
         Button pick = button("2. Pick Granny Keyboard");
         pick.setOnClickListener(v -> {
-            InputMethodManager imm =
-                    (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (imm != null) imm.showInputMethodPicker();
+            // showInputMethodPicker arrived in Android 3 (API 11).
+            if (Build.VERSION.SDK_INT >= 11) {
+                InputMethodManager imm = (InputMethodManager)
+                        getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showInputMethodPicker();
+            } else {
+                try {
+                    startActivity(new Intent(
+                            "android.settings.INPUT_METHOD_SETTINGS"));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            }
         });
         col.addView(pick);
 
@@ -87,7 +106,7 @@ public class MainActivity extends Activity {
         Button b = new Button(this);
         b.setText(s);
         b.setTextSize(24);
-        b.setAllCaps(false);
+        if (Build.VERSION.SDK_INT >= 14) b.setAllCaps(false);
         float d = getResources().getDisplayMetrics().density;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, Math.round(76 * d));

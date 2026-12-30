@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain input-method declaration for Android 1.5-4: no subtype or
+     settingsActivity attributes (those arrived in Android 3). -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android" />

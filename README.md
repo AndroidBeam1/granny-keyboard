@@ -24,9 +24,12 @@ the first time.
 
 Made by Auliam.
 
-## Two versions
+## Three versions
 
+- **granny-keyboard-v14.apk** — v14, for Android versions 1 through 4
+  (honestly Android 1.5 and up: Android 1.0/1.1 have no keyboard
+  framework at all, so no app can be a keyboard on them)
 - **granny-keyboard-old.apk** — for older phones (Android 5 and up)
 - **granny-keyboard-new.apk** — for newest phones (Android 13 and up)
 
-Same big tall keys and setup screen in both. Both zero permissions.
+Same big tall keys and setup screen in all three. All zero permissions.
