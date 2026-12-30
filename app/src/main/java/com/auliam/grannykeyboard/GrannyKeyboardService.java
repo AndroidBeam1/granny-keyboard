@@ -5,6 +5,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.inputmethodservice.InputMethodService;
+import android.content.Context;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -15,6 +17,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.LinearLayout;
 
 /**
@@ -32,6 +35,17 @@ public class GrannyKeyboardService extends InputMethodService {
             {"-","_","=","+","[","]","{","}",";"},
             {":","'","\"","<",">","/","?","|","~"}
     };
+
+    // Exact widths from Auliam's decrypted Keys Cafe layout (fractions x1000).
+    private static final float[] W_NUM = {96,96,96,96,96,96,96,96,96,90};
+    private static final float[] W_ROW1 = {94,94,94,94,94,94,94,94,94,105};
+    private static final float[] W_ROW2 = {94,94,100,94,94,94,94,94,94};
+    private static final float[] W_ROW3 = {98,108,97,86,92,83,74};
+    private static final float W_SHIFT = 85, W_DELETE = 81;
+    // bottom: !#1, globe, comma, space, period, enter
+    private static final float[] W_BOTTOM = {118,82,82,386,82,131};
+    private static final int KEY_H = 74;      // tall keys
+    private static final int BOTTOM_H = 58;   // ~78% of letter rows, like his
 
     private LinearLayout root;
     private boolean shifted = false;
@@ -64,35 +78,58 @@ public class GrannyKeyboardService extends InputMethodService {
     private void buildKeys() {
         root.removeAllViews();
         if (!symbols) {
-            root.addView(row(NUMBERS, 1f));
-            root.addView(row(ROW1, 1f));
-            root.addView(row(ROW2, 1f));
-            // shift + z..m + delete
+            root.addView(rowW(NUMBERS, W_NUM, KEY_H));
+            root.addView(rowW(ROW1, W_ROW1, KEY_H));
+            // home row centered: total width 0.855, spacer each side
+            LinearLayout home = newRow();
+            home.addView(spacer(72));
+            for (int i = 0; i < ROW2.length; i++)
+                home.addView(letterKey(ROW2[i], W_ROW2[i], KEY_H));
+            home.addView(spacer(73));
+            root.addView(home);
             LinearLayout r = newRow();
-            r.addView(specialKey(shifted ? "⬆ ON" : "⬆", 1.5f, v -> {
+            r.addView(specialKey(shifted ? "\u2B06 ON" : "\u2B06", W_SHIFT, KEY_H, v -> {
                 shifted = !shifted;
                 buildKeys();
             }));
-            for (String k : ROW3) r.addView(letterKey(k, 1f));
-            r.addView(deleteKey(1.5f));
+            for (int i = 0; i < ROW3.length; i++)
+                r.addView(letterKey(ROW3[i], W_ROW3[i], KEY_H));
+            r.addView(deleteKey(W_DELETE, KEY_H));
             root.addView(r);
         } else {
-            root.addView(row(NUMBERS, 1f));
-            for (String[] s : SYMBOLS) root.addView(row(s, 1f));
+            root.addView(rowW(NUMBERS, W_NUM, KEY_H));
+            for (String[] sym : SYMBOLS) root.addView(row(sym, 1f));
         }
-        // bottom row: symbols toggle, comma, big space, period, enter
+        // bottom row, shorter like his: !#1, globe, comma, space, period, enter
         LinearLayout bottom = newRow();
-        bottom.addView(specialKey(symbols ? "ABC" : "!#1", 1.6f, v -> {
+        bottom.addView(specialKey(symbols ? "ABC" : "!#1", W_BOTTOM[0], BOTTOM_H, v -> {
             symbols = !symbols;
             buildKeys();
         }));
-        bottom.addView(letterKey(",", 1f));
-        Button space = specialKey("SPACE", 4f, v -> commit(" "));
+        bottom.addView(specialKey("\uD83C\uDF10", W_BOTTOM[1], BOTTOM_H, v -> switchKeyboard()));
+        bottom.addView(letterKey(",", W_BOTTOM[2], BOTTOM_H));
+        Button space = specialKey("SPACE", W_BOTTOM[3], BOTTOM_H, v -> commit(" "));
         space.setTextSize(20);
         bottom.addView(space);
-        bottom.addView(letterKey(".", 1f));
-        bottom.addView(specialKey("↵", 1.6f, v -> enter()));
+        bottom.addView(letterKey(".", W_BOTTOM[4], BOTTOM_H));
+        bottom.addView(specialKey("\u21B5", W_BOTTOM[5], BOTTOM_H, v -> enter()));
         root.addView(bottom);
+    }
+
+    private View spacer(float weight) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, dp(KEY_H), weight));
+        return v;
+    }
+
+    private void switchKeyboard() {
+        if (Build.VERSION.SDK_INT >= 28) {
+            switchToNextInputMethod(false);
+        } else {
+            InputMethodManager imm = (InputMethodManager)
+                    getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showInputMethodPicker();
+        }
     }
 
     private LinearLayout newRow() {
@@ -104,11 +141,18 @@ public class GrannyKeyboardService extends InputMethodService {
 
     private LinearLayout row(String[] keys, float weight) {
         LinearLayout r = newRow();
-        for (String k : keys) r.addView(letterKey(k, weight));
+        for (String k : keys) r.addView(letterKey(k, weight, KEY_H));
         return r;
     }
 
-    private Button baseKey(String label, float weight, boolean special) {
+    private LinearLayout rowW(String[] keys, float[] weights, int heightDp) {
+        LinearLayout r = newRow();
+        for (int i = 0; i < keys.length; i++)
+            r.addView(letterKey(keys[i], weights[i], heightDp));
+        return r;
+    }
+
+    private Button baseKey(String label, float weight, int heightDp, boolean special) {
         Button b = new Button(this);
         b.setText(label);
         b.setTextSize(28);
@@ -127,8 +171,8 @@ public class GrannyKeyboardService extends InputMethodService {
                 rounded(special ? Color.rgb(207, 216, 220) : Color.WHITE));
         b.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, dp(74), weight); // tall keys: 74dp high
-        lp.setMargins(dp(2), dp(3), dp(2), dp(3));
+                0, dp(heightDp), weight);
+        lp.setMargins(dp(1), dp(2), dp(1), dp(2)); // almost no side gap
         b.setLayoutParams(lp);
         return b;
     }
@@ -141,11 +185,11 @@ public class GrannyKeyboardService extends InputMethodService {
         return d;
     }
 
-    private Button letterKey(String key, float weight) {
+    private Button letterKey(String key, float weight, int heightDp) {
         String label = (!symbols && shifted && key.length() == 1
                 && Character.isLetter(key.charAt(0)))
                 ? key.toUpperCase() : key;
-        Button b = baseKey(label, weight, false);
+        Button b = baseKey(label, weight, heightDp, false);
         b.setOnClickListener(v -> {
             commit(label);
             if (shifted && !symbols) { shifted = false; buildKeys(); }
@@ -153,15 +197,15 @@ public class GrannyKeyboardService extends InputMethodService {
         return b;
     }
 
-    private Button specialKey(String label, float weight, View.OnClickListener l) {
-        Button b = baseKey(label, weight, true);
+    private Button specialKey(String label, float weight, int heightDp, View.OnClickListener l) {
+        Button b = baseKey(label, weight, heightDp, true);
         b.setTextSize(label.length() > 2 ? 20 : 26);
         b.setOnClickListener(l);
         return b;
     }
 
-    private Button deleteKey(float weight) {
-        Button b = baseKey("⌫", weight, true);
+    private Button deleteKey(float weight, int heightDp) {
+        Button b = baseKey("\u232B", weight, heightDp, true);
         b.setOnClickListener(v -> delete());
         b.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
