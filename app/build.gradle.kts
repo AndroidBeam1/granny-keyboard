@@ -44,8 +44,9 @@ android {
         debug { isMinifyEnabled = true; isShrinkResources = true }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        // Java 8 bytecode so D8 can desugar for very old Android (v14).
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
     packaging { resources.excludes += "/META-INF/*" }
 }
