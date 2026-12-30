@@ -6,8 +6,27 @@ android {
         applicationId = "com.auliam.grannykeyboard"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+    flavorDimensions += "version"
+    productFlavors {
+        // For older phones: works on Android 5 (API 21) and up.
+        create("old") {
+            dimension = "version"
+            applicationIdSuffix = ".old"
+            versionNameSuffix = "-old"
+            minSdk = 21
+            targetSdk = 34
+        }
+        // For newest phones: Android 13 (API 33) and up, newest target.
+        create("new") {
+            dimension = "version"
+            applicationIdSuffix = ".new"
+            versionNameSuffix = "-new"
+            minSdk = 33
+            targetSdk = 34
+        }
     }
     buildTypes {
         release { isMinifyEnabled = true; isShrinkResources = true }

@@ -23,3 +23,10 @@ the first time.
 3. Tap "2. Pick Granny Keyboard" and choose it.
 
 Made by Auliam.
+
+## Two versions
+
+- **granny-keyboard-old.apk** — for older phones (Android 5 and up)
+- **granny-keyboard-new.apk** — for newest phones (Android 13 and up)
+
+Same big tall keys and setup screen in both. Both zero permissions.
