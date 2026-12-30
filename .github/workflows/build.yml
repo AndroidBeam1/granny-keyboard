@@ -11,28 +11,32 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: '8.7' }
-      - run: gradle assembleOldDebug assembleNewDebug
+      - run: gradle assembleV14Debug assembleOldDebug assembleNewDebug
       - name: Name the APKs clearly
         run: |
+          cp app/build/outputs/apk/v14/debug/app-v14-debug.apk granny-keyboard-v14.apk
           cp app/build/outputs/apk/old/debug/app-old-debug.apk granny-keyboard-old.apk
           cp app/build/outputs/apk/new/debug/app-new-debug.apk granny-keyboard-new.apk
-          ls -l granny-keyboard-old.apk granny-keyboard-new.apk
+          ls -l granny-keyboard-v14.apk granny-keyboard-old.apk granny-keyboard-new.apk
       - uses: actions/upload-artifact@v4
         with:
           name: granny-keyboard-apks
           path: |
+            granny-keyboard-v14.apk
             granny-keyboard-old.apk
             granny-keyboard-new.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: Granny Keyboard v1.1.${{ github.run_number }}
+          tag_name: v1.3.${{ github.run_number }}
+          name: Granny Keyboard v1.3.${{ github.run_number }}
           body: |
-            Two versions, same big tall keys, both zero permissions:
+            Three versions, same big tall keys, all zero permissions:
+            - granny-keyboard-v14.apk — v14, for Android versions 1 through 4 (Android 1.5 and up; 1.0/1.1 have no keyboard framework)
             - granny-keyboard-old.apk — for older phones (Android 5 and up)
             - granny-keyboard-new.apk — for newest phones (Android 13 and up)
           files: |
+            granny-keyboard-v14.apk
             granny-keyboard-old.apk
             granny-keyboard-new.apk
